@@ -216,7 +216,8 @@
     const chars = [...code];
     buildReels(chars.length);
     const h = reelHeight();
-    const pool = state.people.length ? state.people : [{ code }];
+    // Filler is any letter/digit so every reel visibly churns, even positions where all codes share a char (e.g. 'V').
+    const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     const reels = [...reelsEl.children];
     const base = 1800, step = 420;
     reels.forEach((reel, i) => {
@@ -224,10 +225,7 @@
       const strip = reel.querySelector('.strip');
       const cur = strip.lastElementChild ? strip.lastElementChild.textContent : '?';
       const n = 28 + i * 6;
-      const filler = Array.from({ length: n }, () => {
-        const c = pool[randomInt(pool.length)].code[i];
-        return c || String(randomInt(10));
-      });
+      const filler = Array.from({ length: n }, () => CHARS[randomInt(CHARS.length)]);
       strip.innerHTML = [cur, ...filler, chars[i]].map(c => `<span>${esc(c)}</span>`).join('');
       strip.style.transition = 'none';
       strip.style.transform = 'translateY(0)';
