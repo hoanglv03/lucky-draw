@@ -77,9 +77,7 @@
   .spin-btn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 var(--gold-4), 0 8px 20px rgba(247, 215, 116, .4); }
   .spin-btn:disabled { cursor: not-allowed; filter: grayscale(.6) brightness(.7); }
   .spin-btn:focus-visible, .icon-btn:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-  .meta { color: var(--muted); font-size: 15px; }
-  .meta b { color: var(--gold-2); }
-
+  
   .topbar { position: fixed; top: 16px; right: 16px; z-index: 6; display: flex; gap: 10px; }
   .icon-btn { font: inherit; font-size: 15px; padding: 10px 16px; border-radius: 999px; cursor: pointer; color: var(--ink);
     border: 1px solid rgba(247, 215, 116, .4); background: rgba(20, 0, 40, .55); backdrop-filter: blur(8px); }
@@ -139,7 +137,6 @@
     <div class="sub" id="winnerSub"></div>
   </div>
   <button class="spin-btn" id="spinBtn">QUAY</button>
-  <div class="meta" id="meta"></div>
 </main>
 
 <canvas id="confetti" class="fx"></canvas>
@@ -279,10 +276,7 @@
     const left = eligible(state.people, state.history, state.noRepeat).length;
     const total = state.people.length;
     $('noRepeat').checked = state.noRepeat;
-    $('peopleCount').textContent = total ? `${total} người` : 'Chưa có dữ liệu';
-    if (!total) $('meta').innerHTML = 'Chưa có danh sách · mở <b>⚙ Cấu hình</b> để import Excel';
-    else if (!left) $('meta').innerHTML = 'Đã quay hết người có thể trúng';
-    else $('meta').innerHTML = `Còn <b>${left}</b> / ${total} người có thể trúng · nhấn <b>Space</b> để quay`;
+    $('peopleCount').textContent = total ? `${total} người · còn ${left} người có thể trúng` : 'Chưa có dữ liệu';
     if (!spinning) $('spinBtn').disabled = !left;
     if (!reelsEl.children.length) buildReels((state.people[0] && state.people[0].code.length) || 8);
 
@@ -313,6 +307,7 @@
       state.people = r.people;
       state.history = [];
       save();
+      clearStage();
       buildReels(r.people[0].code.length);
       st.className = 'status ok';
       st.textContent = `✓ Đã import ${r.people.length} người từ "${file.name}".`
@@ -343,13 +338,20 @@
     XLSX.writeFile(wb, `ket-qua-lucky-draw-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
+  // Put the stage back to its idle "?" look so a cleared result is not still on screen.
+  function clearStage() {
+    reelsEl.innerHTML = '';
+    $('winner').classList.remove('show');
+    $('winnerName').innerHTML = '&nbsp;';
+    $('winnerSub').textContent = '';
+  }
   $('resetHistoryBtn').onclick = () => {
-    if (state.history.length && confirm('Xóa toàn bộ lịch sử trúng thưởng? Không thể hoàn tác.')) { state.history = []; save(); render(); }
+    if (state.history.length && confirm('Xóa toàn bộ lịch sử trúng thưởng? Không thể hoàn tác.')) { state.history = []; save(); clearStage(); render(); }
   };
   $('clearAllBtn').onclick = () => {
     if (!confirm('Xóa danh sách người tham gia VÀ lịch sử? Không thể hoàn tác.')) return;
     state.people = []; state.history = []; save();
-    $('winner').classList.remove('show'); $('importStatus').textContent = '';
+    clearStage(); $('importStatus').textContent = '';
     render();
   };
 
