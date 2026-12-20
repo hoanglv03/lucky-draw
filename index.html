@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky Draw — Year End Party</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold-1: #fff3c4; --gold-2: #f7d774; --gold-3: #d4a017; --gold-4: #8a6a10;
+    --bg-1: #12002b; --bg-2: #2a0845; --ink: #fff8e7; --muted: #cdbfe6;
+    --reel-h: clamp(70px, 12vw, 150px); --reel-w: clamp(48px, 8.2vw, 104px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--ink); overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, #4b1478 0%, var(--bg-2) 35%, var(--bg-1) 75%, #05000f 100%);
+  }
+  canvas.fx { position: fixed; inset: 0; pointer-events: none; }
+  #stars { z-index: 0; } #confetti { z-index: 5; }
+
+  .rays { position: fixed; inset: -50%; z-index: 0; opacity: .12; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, var(--gold-2) 0 4deg, transparent 4deg 18deg);
+    animation: spin 90s linear infinite; mask-image: radial-gradient(circle, #000 0%, transparent 55%); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  main { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: clamp(14px, 3vh, 34px); padding: 24px; text-align: center; }
+
+  .eyebrow { letter-spacing: .5em; text-transform: uppercase; font-weight: 600; color: var(--gold-2);
+    font-size: clamp(12px, 1.4vw, 18px); opacity: .9; }
+  h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-style: italic;
+    font-size: clamp(44px, 8vw, 120px); line-height: 1;
+    background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 40%, var(--gold-3) 70%, var(--gold-4) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 18px rgba(247, 215, 116, .35)); }
+
+  .machine { position: relative; padding: clamp(14px, 2vw, 26px); border-radius: 28px;
+    background: linear-gradient(145deg, #3a0f5c, #1a0533);
+    box-shadow: 0 0 0 3px var(--gold-3), 0 0 0 7px #2a0845, 0 0 0 9px var(--gold-4),
+      0 30px 80px rgba(0, 0, 0, .6), 0 0 120px rgba(247, 215, 116, .25); }
+  .bulbs { position: absolute; inset: -16px; pointer-events: none; }
+  .bulbs i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--gold-2);
+    box-shadow: 0 0 10px 3px rgba(247, 215, 116, .8); animation: blink 1s infinite; }
+  .bulbs i:nth-child(even) { animation-delay: .5s; }
+  body.spinning .bulbs i { animation-duration: .25s; }
+  @keyframes blink { 50% { opacity: .2; box-shadow: none; } }
+
+  .reels { display: flex; gap: clamp(6px, .8vw, 12px); }
+  .reel { width: var(--reel-w); height: var(--reel-h); overflow: hidden; border-radius: 14px; position: relative;
+    background: linear-gradient(180deg, #fffdf5 0%, #f3e6c4 100%);
+    box-shadow: inset 0 6px 14px rgba(0, 0, 0, .45), inset 0 -6px 14px rgba(0, 0, 0, .35); }
+  .reel::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 25%, transparent 75%, rgba(0,0,0,.35) 100%); }
+  .strip { will-change: transform; }
+  .strip span { display: block; height: var(--reel-h); line-height: var(--reel-h);
+    font-weight: 800; font-size: calc(var(--reel-h) * .62); color: #2a0845; font-variant-numeric: tabular-nums; }
+  .reel.landed { animation: pop .35s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.12); } }
+
+  .winner { min-height: calc(clamp(30px, 5vw, 72px) * 1.6); display: flex; flex-direction: column; align-items: center; }
+  .winner .name { font-size: clamp(30px, 5vw, 72px); font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
+    color: var(--gold-1); text-shadow: 0 0 24px rgba(247, 215, 116, .8), 0 0 60px rgba(212, 160, 23, .6);
+    opacity: 0; transform: translateY(20px) scale(.9); transition: all .6s cubic-bezier(.2, 1.4, .4, 1); }
+  .winner.show .name { opacity: 1; transform: none; }
+  .winner .sub { color: var(--muted); font-size: clamp(13px, 1.4vw, 18px); margin-top: 6px; min-height: 1.4em; }
+
+  .spin-btn { font: inherit; font-weight: 800; font-size: clamp(20px, 2.4vw, 32px); letter-spacing: .25em;
+    padding: .7em 2.4em; border: 0; border-radius: 999px; cursor: pointer; color: #3b1d00;
+    background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 45%, var(--gold-3));
+    box-shadow: 0 8px 0 var(--gold-4), 0 14px 40px rgba(247, 215, 116, .45);
+    transition: transform .1s, box-shadow .1s, filter .2s; }
+  .spin-btn:hover:not(:disabled) { filter: brightness(1.08); }
+  .spin-btn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 var(--gold-4), 0 8px 20px rgba(247, 215, 116, .4); }
+  .spin-btn:disabled { cursor: not-allowed; filter: grayscale(.6) brightness(.7); }
+  .spin-btn:focus-visible, .icon-btn:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  .meta { color: var(--muted); font-size: 15px; }
+  .meta b { color: var(--gold-2); }
+
+  .topbar { position: fixed; top: 16px; right: 16px; z-index: 6; display: flex; gap: 10px; }
+  .icon-btn { font: inherit; font-size: 15px; padding: 10px 16px; border-radius: 999px; cursor: pointer; color: var(--ink);
+    border: 1px solid rgba(247, 215, 116, .4); background: rgba(20, 0, 40, .55); backdrop-filter: blur(8px); }
+  .icon-btn:hover { border-color: var(--gold-2); }
+
+  /* Settings drawer */
+  .scrim { position: fixed; inset: 0; z-index: 9; background: rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: min(520px, 100%);
+    background: #1b0533; border-left: 1px solid rgba(247, 215, 116, .3); padding: 24px; overflow-y: auto;
+    transform: translateX(100%); transition: transform .3s ease; display: flex; flex-direction: column; gap: 20px; }
+  body.settings-open .drawer { transform: none; }
+  body.settings-open .scrim { opacity: 1; pointer-events: auto; }
+  .drawer h2 { margin: 0; font-size: 22px; color: var(--gold-2); display: flex; justify-content: space-between; align-items: center; }
+  .card { border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; padding: 16px; background: rgba(255, 255, 255, .03); }
+  .card h3 { margin: 0 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .btn { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(247, 215, 116, .5); background: rgba(247, 215, 116, .1); color: var(--gold-1); }
+  .btn:hover { background: rgba(247, 215, 116, .2); }
+  .btn.danger { border-color: #ff7a8a; color: #ffc2ca; background: rgba(255, 80, 100, .08); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .status { font-size: 14px; margin-top: 10px; white-space: pre-line; }
+  .status.ok { color: #9ff5c1; } .status.err { color: #ffb3bd; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+  .switch input { appearance: none; width: 50px; height: 28px; border-radius: 999px; background: #4a3a63; position: relative; cursor: pointer; transition: background .2s; flex: none; }
+  .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch input:checked { background: var(--gold-3); }
+  .switch input:checked::after { transform: translateX(22px); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  th { color: var(--muted); font-weight: 600; }
+  td.x { text-align: right; }
+  td.x button { background: none; border: 0; color: #ff9aa8; cursor: pointer; font-size: 16px; }
+  .empty { color: var(--muted); font-size: 14px; }
+
+  @media (prefers-reduced-motion: reduce) { .rays, .bulbs i { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="stars" class="fx"></canvas>
+<div class="rays"></div>
+
+<div class="topbar">
+  <button class="icon-btn" id="fullscreenBtn" title="Toàn màn hình (F)">⛶ Toàn màn hình</button>
+  <button class="icon-btn" id="settingsBtn" title="Cấu hình">⚙ Cấu hình</button>
+</div>
+
+<main>
+  <div class="eyebrow">✦ Lucky Draw ✦</div>
+  <h1>Year End Party</h1>
+  <div class="machine">
+    <div class="bulbs" id="bulbs"></div>
+    <div class="reels" id="reels"></div>
+  </div>
+  <div class="winner" id="winner" aria-live="polite">
+    <div class="name" id="winnerName">&nbsp;</div>
+    <div class="sub" id="winnerSub"></div>
+  </div>
+  <button class="spin-btn" id="spinBtn">QUAY</button>
+  <div class="meta" id="meta"></div>
+</main>
+
+<canvas id="confetti" class="fx"></canvas>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Cấu hình">
+  <h2>Cấu hình <button class="icon-btn" id="closeSettings" aria-label="Đóng">✕</button></h2>
+
+  <section class="card">
+    <h3>Danh sách tham gia</h3>
+    <div class="row">
+      <label class="btn" for="fileInput">⬆ Import Excel</label>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+      <span id="peopleCount" class="hint" style="margin:0"></span>
+    </div>
+    <p class="hint">Cột A: mã nhân viên · Cột B: họ tên. Dòng tiêu đề (nếu có) tự bỏ qua.</p>
+    <div class="status" id="importStatus"></div>
+  </section>
+
+  <section class="card">
+    <label class="switch">
+      <span><b>Không trùng người</b><br><span class="hint">Ai đã trúng sẽ không được quay ra lần sau</span></span>
+      <input type="checkbox" id="noRepeat">
+    </label>
+  </section>
+
+  <section class="card">
+    <h3>Lịch sử trúng thưởng</h3>
+    <div id="historyBox"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="exportBtn">⬇ Xuất Excel</button>
+      <button class="btn danger" id="resetHistoryBtn">Xóa lịch sử</button>
+      <button class="btn danger" id="clearAllBtn">Xóa toàn bộ dữ liệu</button>
+    </div>
+  </section>
+  <p class="hint">Dữ liệu lưu trong trình duyệt của máy này (localStorage). Hãy xuất Excel để sao lưu kết quả.</p>
+</aside>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="lucky.js"></script>
+<script>
+(() => {
+  const KEY = 'luckydraw.v1';
+  const $ = id => document.getElementById(id);
+  const state = load();
+  let spinning = false;
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.people) && Array.isArray(s.history)) return { noRepeat: true, ...s };
+    } catch (e) { /* corrupted storage falls back to empty */ }
+    return { people: [], noRepeat: true, history: [] };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { alert('Không lưu được vào localStorage: ' + e.message); }
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- Reels ----------
+  const reelsEl = $('reels');
+  function buildReels(len) {
+    if (reelsEl.children.length === len) return;
+    reelsEl.innerHTML = '';
+    for (let i = 0; i < len; i++) reelsEl.insertAdjacentHTML('beforeend', '<div class="reel"><div class="strip"><span>?</span></div></div>');
+  }
+  function reelHeight() { return reelsEl.querySelector('.reel').getBoundingClientRect().height; }
+
+  function spinTo(code) {
+    const chars = [...code];
+    buildReels(chars.length);
+    const h = reelHeight();
+    const pool = state.people.length ? state.people : [{ code }];
+    const reels = [...reelsEl.children];
+    const base = 1800, step = 420;
+    reels.forEach((reel, i) => {
+      reel.classList.remove('landed');
+      const strip = reel.querySelector('.strip');
+      const cur = strip.lastElementChild ? strip.lastElementChild.textContent : '?';
+      const n = 28 + i * 6;
+      const filler = Array.from({ length: n }, () => {
+        const c = pool[randomInt(pool.length)].code[i];
+        return c || String(randomInt(10));
+      });
+      strip.innerHTML = [cur, ...filler, chars[i]].map(c => `<span>${esc(c)}</span>`).join('');
+      strip.style.transition = 'none';
+      strip.style.transform = 'translateY(0)';
+      void strip.offsetHeight;
+      const dur = base + i * step;
+      strip.style.transition = `transform ${dur}ms cubic-bezier(.12,.75,.2,1.02)`;
+      strip.style.transform = `translateY(${-(n + 1) * h}px)`;
+      setTimeout(() => { reel.classList.add('landed'); sfx.stop(); }, dur);
+    });
+    return base + (reels.length - 1) * step;
+  }
+  // Keep landed position correct if the window is resized.
+  addEventListener('resize', () => {
+    const h = reelsEl.children.length && reelHeight();
+    [...reelsEl.querySelectorAll('.strip')].forEach(s => {
+      s.style.transition = 'none';
+      s.style.transform = `translateY(${-(s.children.length - 1) * h}px)`;
+    });
+  });
+
+  // ---------- Spin ----------
+  function spin() {
+    if (spinning) return;
+    const winner = pickWinner(state.people, state.history, state.noRepeat);
+    if (!winner) return render();
+    spinning = true;
+    document.body.classList.add('spinning');
+    $('spinBtn').disabled = true;
+    $('winner').classList.remove('show');
+    $('winnerSub').textContent = '';
+    // Record immediately so a reload mid-animation cannot re-roll the result.
+    state.history.push({ code: winner.code, name: winner.name, at: Date.now() });
+    save();
+    sfx.start();
+    const total = spinTo(winner.code);
+    setTimeout(() => {
+      spinning = false;
+      document.body.classList.remove('spinning');
+      $('winnerName').textContent = winner.name || winner.code;
+      $('winnerSub').textContent = `Mã ${winner.code} · Lượt quay #${state.history.length}`;
+      $('winner').classList.add('show');
+      sfx.fanfare();
+      confetti.burst();
+      render();
+    }, total + 150);
+  }
+
+  // ---------- Render ----------
+  function render() {
+    const left = eligible(state.people, state.history, state.noRepeat).length;
+    const total = state.people.length;
+    $('noRepeat').checked = state.noRepeat;
+    $('peopleCount').textContent = total ? `${total} người` : 'Chưa có dữ liệu';
+    if (!total) $('meta').innerHTML = 'Chưa có danh sách · mở <b>⚙ Cấu hình</b> để import Excel';
+    else if (!left) $('meta').innerHTML = 'Đã quay hết người có thể trúng';
+    else $('meta').innerHTML = `Còn <b>${left}</b> / ${total} người có thể trúng · nhấn <b>Space</b> để quay`;
+    if (!spinning) $('spinBtn').disabled = !left;
+    if (!reelsEl.children.length) buildReels((state.people[0] && state.people[0].code.length) || 8);
+
+    const rows = state.history.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.code)}</td><td>${esc(h.name)}</td>
+      <td>${new Date(h.at).toLocaleTimeString('vi-VN')}</td>
+      <td class="x"><button data-del="${i}" title="Xóa lượt này" aria-label="Xóa lượt ${i + 1}">✕</button></td></tr>`).reverse().join('');
+    $('historyBox').innerHTML = state.history.length
+      ? `<table><thead><tr><th>#</th><th>Mã</th><th>Họ tên</th><th>Giờ</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<div class="empty">Chưa có lượt quay nào.</div>';
+  }
+
+  // ---------- Settings ----------
+  const openSettings = open => document.body.classList.toggle('settings-open', open);
+  $('settingsBtn').onclick = () => openSettings(true);
+  $('closeSettings').onclick = $('scrim').onclick = () => openSettings(false);
+
+  $('fileInput').onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const st = $('importStatus');
+    try {
+      const wb = XLSX.read(await file.arrayBuffer());
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+      const r = parseRows(rows);
+      if (!r.people.length) throw new Error('Không tìm thấy dòng dữ liệu hợp lệ nào.');
+      if (state.history.length && !confirm(`Import danh sách mới sẽ xóa ${state.history.length} lượt quay trong lịch sử. Tiếp tục?`)) return;
+      state.people = r.people;
+      state.history = [];
+      save();
+      buildReels(r.people[0].code.length);
+      st.className = 'status ok';
+      st.textContent = `✓ Đã import ${r.people.length} người từ "${file.name}".`
+        + (r.skipped ? `\nBỏ qua ${r.skipped} dòng trống/tiêu đề.` : '')
+        + (r.duplicates.length ? `\n⚠ Bỏ ${r.duplicates.length} mã trùng: ${r.duplicates.slice(0, 10).join(', ')}${r.duplicates.length > 10 ? '…' : ''}` : '');
+      render();
+    } catch (err) {
+      st.className = 'status err';
+      st.textContent = '✕ Lỗi đọc file: ' + err.message;
+    }
+  };
+
+  $('noRepeat').onchange = e => { state.noRepeat = e.target.checked; save(); render(); };
+
+  $('historyBox').onclick = e => {
+    const i = e.target.dataset && e.target.dataset.del;
+    if (i === undefined) return;
+    const h = state.history[i];
+    if (confirm(`Xóa lượt #${+i + 1}: ${h.code} – ${h.name}?`)) { state.history.splice(i, 1); save(); render(); }
+  };
+
+  $('exportBtn').onclick = () => {
+    if (!state.history.length) return alert('Chưa có lượt quay nào để xuất.');
+    const aoa = [['STT', 'Mã NV', 'Họ tên', 'Thời gian'],
+      ...state.history.map((h, i) => [i + 1, h.code, h.name, new Date(h.at).toLocaleString('vi-VN')])];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Kết quả');
+    XLSX.writeFile(wb, `ket-qua-lucky-draw-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  $('resetHistoryBtn').onclick = () => {
+    if (state.history.length && confirm('Xóa toàn bộ lịch sử trúng thưởng? Không thể hoàn tác.')) { state.history = []; save(); render(); }
+  };
+  $('clearAllBtn').onclick = () => {
+    if (!confirm('Xóa danh sách người tham gia VÀ lịch sử? Không thể hoàn tác.')) return;
+    state.people = []; state.history = []; save();
+    $('winner').classList.remove('show'); $('importStatus').textContent = '';
+    render();
+  };
+
+  // ---------- Controls ----------
+  $('spinBtn').onclick = spin;
+  const toggleFullscreen = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  $('fullscreenBtn').onclick = toggleFullscreen;
+  addEventListener('keydown', e => {
+    if (document.body.classList.contains('settings-open')) { if (e.key === 'Escape') openSettings(false); return; }
+    if (e.target.closest && e.target.closest('input, textarea')) return;
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); spin(); }
+    else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  });
+
+  // ---------- Sound (WebAudio, no files) ----------
+  const sfx = (() => {
+    let ctx, timer;
+    const ac = () => (ctx = ctx || new (window.AudioContext || window.webkitAudioContext)());
+    function tone(freq, dur, type = 'square', vol = .05, when = 0) {
+      const c = ac(), t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur);
+    }
+    return {
+      start() { try { ac().resume(); clearInterval(timer); timer = setInterval(() => tone(900 + randomInt(300), .03), 70); } catch (e) {} },
+      stop() { try { tone(520, .12, 'triangle', .12); } catch (e) {} },
+      fanfare() {
+        clearInterval(timer);
+        try { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i === 5 ? .9 : .18, 'triangle', .15, i * .14)); } catch (e) {}
+      },
+    };
+  })();
+
+  // ---------- Background stars ----------
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (() => {
+    const cv = $('stars'), cx = cv.getContext('2d');
+    let stars = [];
+    function size() {
+      cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+      stars = Array.from({ length: 140 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height,
+        r: (Math.random() * 1.6 + .4) * devicePixelRatio, p: Math.random() * Math.PI * 2, s: Math.random() * .03 + .01 }));
+    }
+    size(); addEventListener('resize', size);
+    (function frame() {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      for (const s of stars) {
+        s.p += s.s;
+        cx.globalAlpha = .35 + .65 * Math.abs(Math.sin(s.p));
+        cx.fillStyle = '#fff3c4';
+        cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, Math.PI * 2); cx.fill();
+      }
+      if (!reduceMotion) requestAnimationFrame(frame);
+    })();
+  })();
+
+  // ---------- Confetti ----------
+  const confetti = (() => {
+    const cv = $('confetti'), cx = cv.getContext('2d');
+    const colors = ['#f7d774', '#fff3c4', '#d4a017', '#ff5e8a', '#7ce0ff', '#b388ff', '#ffffff'];
+    let parts = [], running = false;
+    function frame() {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      parts = parts.filter(p => p.y < cv.height + 40 && p.life-- > 0);
+      for (const p of parts) {
+        p.vy += .18 * devicePixelRatio; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+        cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 2)));
+        cx.restore();
+      }
+      if (parts.length) requestAnimationFrame(frame); else running = false;
+    }
+    return {
+      burst() {
+        if (reduceMotion) return;
+        cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+        const d = devicePixelRatio;
+        for (const side of [0, 1]) for (let i = 0; i < 160; i++) {
+          const ang = Math.PI / 6 + Math.random() * Math.PI / 4;
+          const sp = (10 + Math.random() * 14) * d;
+          parts.push({ x: side ? cv.width : 0, y: cv.height * .85, vx: Math.cos(ang) * sp * (side ? -1 : 1),
+            vy: -Math.sin(ang) * sp - 6 * d, w: (6 + Math.random() * 6) * d, h: (10 + Math.random() * 8) * d,
+            rot: Math.random() * 6, vr: (Math.random() - .5) * .3, c: colors[randomInt(colors.length)], life: 400 });
+        }
+        if (!running) { running = true; requestAnimationFrame(frame); }
+      },
+    };
+  })();
+
+  // Bulbs around the machine frame.
+  (() => {
+    const b = $('bulbs');
+    const place = () => {
+      b.innerHTML = '';
+      const W = b.clientWidth, H = b.clientHeight, gap = 34;
+      const pts = [];
+      for (let x = 0; x <= W; x += gap) pts.push([x, 0], [x, H]);
+      for (let y = gap; y < H; y += gap) pts.push([0, y], [W, y]);
+      for (const [x, y] of pts) b.insertAdjacentHTML('beforeend', `<i style="left:${x - 5}px;top:${y - 5}px"></i>`);
+    };
+    new ResizeObserver(place).observe(b);
+  })();
+
+  render();
+})();
+</script>
+</body>
+</html>
