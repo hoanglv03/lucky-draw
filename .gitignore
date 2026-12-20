@@ -1,0 +1,4 @@
+*.xlsx
+*.xls
+.superpowers/
+.DS_Store
