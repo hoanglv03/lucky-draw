@@ -49,3 +49,13 @@ test('randomInt is uniform and in range', () => {
   for (let i = 0; i < 60000; i++) counts[randomInt(3)]++;
   for (const c of counts) assert.ok(c > 19000 && c < 21000, `bucket ${c}`);
 });
+
+test('parseRows skips title/header rows above the first data row', () => {
+  const r = parseRows([['DANH SÁCH NHÂN VIÊN'], [], ['Mã NV', 'Họ tên'], ['V1', 'A'], ['Ghi chú', 'x']]);
+  assert.deepEqual(r.people.map(p => p.code), ['V1', 'Ghi chú']);
+});
+
+test('parseRows keeps long numeric codes exact', () => {
+  const r = parseRows([[1234567890123, 'A'], [1234567890124, 'B']]);
+  assert.deepEqual(r.people.map(p => p.code), ['1234567890123', '1234567890124']);
+});

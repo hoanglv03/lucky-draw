@@ -14,11 +14,11 @@
   function parseRows(rows) {
     const people = [], duplicates = [], seen = new Set();
     let skipped = 0;
-    rows.forEach((row, i) => {
+    rows.forEach(row => {
       const code = String((row && row[0]) ?? '').trim();
       const name = String((row && row[1]) ?? '').trim();
-      // A first row whose code has no digit is a header like "Mã NV".
-      if (!code || (i === 0 && !/\d/.test(code))) { skipped++; return; }
+      // Rows before the first data row whose code has no digit are titles/headers like "Mã NV".
+      if (!code || (!people.length && !/\d/.test(code))) { skipped++; return; }
       if (seen.has(code)) { duplicates.push(code); return; }
       seen.add(code);
       people.push({ code, name });
