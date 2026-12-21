@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { randomInt, parseRows, eligible, pickWinner } = require('../lucky.js');
+const { randomInt, parseRows, eligible, pickWinner, pickWinners, prizeRemaining, nextPrize, DEFAULT_PRIZES } = require('../lucky.js');
 
 test('parseRows skips header row and blank rows, trims, coerces numbers', () => {
   const r = parseRows([
@@ -58,4 +58,48 @@ test('parseRows skips title/header rows above the first data row', () => {
 test('parseRows keeps long numeric codes exact', () => {
   const r = parseRows([[1234567890123, 'A'], [1234567890124, 'B']]);
   assert.deepEqual(r.people.map(p => p.code), ['1234567890123', '1234567890124']);
+});
+
+const mk = n => Array.from({ length: n }, (_, i) => ({ code: 'C' + i, name: 'N' + i }));
+
+test('pickWinners returns k distinct eligible people', () => {
+  const people = mk(100), history = [{ code: 'C0' }, { code: 'C1' }];
+  const w = pickWinners(people, history, true, 20);
+  assert.equal(w.length, 20);
+  assert.equal(new Set(w.map(x => x.code)).size, 20);
+  assert.ok(w.every(x => x.code !== 'C0' && x.code !== 'C1'));
+});
+
+test('pickWinners caps at pool size and is distinct even with noRepeat off', () => {
+  const w = pickWinners(mk(5), [], false, 20);
+  assert.equal(w.length, 5);
+  assert.equal(new Set(w.map(x => x.code)).size, 5);
+  assert.deepEqual(pickWinners([], [], true, 3), []);
+});
+
+test('pickWinners is uniform: every person picked about equally', () => {
+  const people = mk(10), counts = Object.fromEntries(people.map(p => [p.code, 0]));
+  for (let i = 0; i < 20000; i++) for (const w of pickWinners(people, [], true, 3)) counts[w.code]++;
+  for (const c of Object.values(counts)) assert.ok(c > 5600 && c < 6400, `count ${c}`);
+});
+
+test('prizeRemaining derives from history and never goes negative', () => {
+  const prize = { id: 'p6', name: 'Giải Sáu', count: 50, perSpin: 20 };
+  const history = Array.from({ length: 40 }, () => ({ code: 'x', prizeId: 'p6' })).concat([{ code: 'y', prizeId: 'p1' }]);
+  assert.equal(prizeRemaining(prize, history), 10);
+  assert.equal(prizeRemaining({ ...prize, count: 30 }, history), 0);
+});
+
+test('nextPrize picks the lowest (last listed) prize with slots left', () => {
+  const prizes = [{ id: 'a', count: 1 }, { id: 'b', count: 2 }, { id: 'c', count: 1 }];
+  assert.equal(nextPrize(prizes, []).id, 'c');
+  assert.equal(nextPrize(prizes, [{ prizeId: 'c' }]).id, 'b');
+  assert.equal(nextPrize(prizes, [{ prizeId: 'a' }, { prizeId: 'b' }, { prizeId: 'b' }, { prizeId: 'c' }]), null);
+});
+
+test('DEFAULT_PRIZES match the requested tiers', () => {
+  assert.deepEqual(DEFAULT_PRIZES.map(p => [p.name, p.count, p.perSpin]), [
+    ['Giải Nhất', 1, 1], ['Giải Nhì', 2, 1], ['Giải Ba', 3, 1], ['Giải Tư', 5, 1], ['Giải Năm', 20, 1],
+    ['Giải Sáu', 50, 20], ['Giải Bảy', 80, 20], ['Giải Tám', 100, 20], ['Giải Chín', 130, 20]]);
+  assert.equal(new Set(DEFAULT_PRIZES.map(p => p.id)).size, 9);
 });

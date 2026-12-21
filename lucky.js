@@ -37,7 +37,33 @@
     return pool.length ? pool[randomInt(pool.length)] : null;
   }
 
-  const api = { randomInt, parseRows, eligible, pickWinner };
+  // k distinct winners via partial Fisher-Yates over the eligible pool.
+  function pickWinners(people, history, noRepeat, k) {
+    const pool = eligible(people, history, noRepeat).slice();
+    const n = Math.min(k, pool.length);
+    for (let i = 0; i < n; i++) {
+      const j = i + randomInt(pool.length - i);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, n);
+  }
+
+  function prizeRemaining(prize, history) {
+    return Math.max(0, prize.count - history.filter(h => h.prizeId === prize.id).length);
+  }
+
+  // Draws usually go from the smallest prize (listed last) up to the top prize.
+  function nextPrize(prizes, history) {
+    for (let i = prizes.length - 1; i >= 0; i--) if (prizeRemaining(prizes[i], history) > 0) return prizes[i];
+    return null;
+  }
+
+  const DEFAULT_PRIZES = [
+    ['Giải Nhất', 1, 1], ['Giải Nhì', 2, 1], ['Giải Ba', 3, 1], ['Giải Tư', 5, 1], ['Giải Năm', 20, 1],
+    ['Giải Sáu', 50, 20], ['Giải Bảy', 80, 20], ['Giải Tám', 100, 20], ['Giải Chín', 130, 20],
+  ].map(([name, count, perSpin], i) => ({ id: 'p' + (i + 1), name, count, perSpin }));
+
+  const api = { randomInt, parseRows, eligible, pickWinner, pickWinners, prizeRemaining, nextPrize, DEFAULT_PRIZES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);

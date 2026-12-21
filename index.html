@@ -140,6 +140,46 @@
   td.x button { background: none; border: 0; color: #ffc2b3; cursor: pointer; font-size: 16px; }
   .empty { color: var(--muted); font-size: 14px; }
 
+  /* Prize selector */
+  .prize-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .prize-select { font: inherit; font-weight: 800; font-size: clamp(18px, 2vw, 26px); color: var(--red-3); cursor: pointer;
+    padding: .35em 2.2em .35em 1em; border-radius: 999px; border: 2px solid var(--gold-4); appearance: none;
+    background: linear-gradient(180deg, var(--gold-1), var(--gold-2)) padding-box;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%237d0912' stroke-width='2.5'/%3E%3C/svg%3E"), linear-gradient(180deg, var(--gold-1), var(--gold-2));
+    background-repeat: no-repeat; background-position: right 1em center, 0 0; box-shadow: 0 4px 0 var(--gold-4); }
+  .prize-select:disabled { cursor: not-allowed; opacity: .8; }
+  .prize-info { color: var(--gold-1); font-size: clamp(14px, 1.5vw, 19px); }
+  .prize-info b { color: var(--gold-2); }
+
+  /* Batch grid */
+  .grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: clamp(6px, .8vw, 12px);
+    width: min(1180px, 94vw); padding: clamp(10px, 1.4vw, 18px); border-radius: 22px;
+    background: linear-gradient(145deg, #9c0f19, #5c040b);
+    box-shadow: 0 0 0 3px var(--gold-3), 0 0 0 7px var(--red-3), 0 0 0 9px var(--gold-4), 0 30px 80px rgba(40, 0, 0, .6), 0 0 100px rgba(255, 212, 92, .3); }
+  .grid[hidden], .machine[hidden] { display: none; }
+  .card-w { border-radius: 12px; padding: clamp(6px, .9vh, 12px) 8px; min-height: clamp(54px, 9vh, 92px);
+    display: flex; flex-direction: column; justify-content: center; gap: 2px; overflow: hidden;
+    background: linear-gradient(180deg, #fffaf0, #f7e3b5); box-shadow: inset 0 -3px 8px rgba(80, 0, 0, .25), 0 0 0 2px var(--gold-3); color: var(--red-2); }
+  .card-w .c { font-size: clamp(11px, 1.1vw, 15px); font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
+  .card-w .n { font-size: clamp(13px, 1.45vw, 21px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-w.rolling .n, .card-w.rolling .c { filter: blur(.6px); opacity: .55; }
+  .card-w.locked { animation: pop .4s ease-out; box-shadow: 0 0 0 3px var(--gold-2), 0 0 22px rgba(255, 212, 92, .8); }
+  body.batch .eyebrow { display: none; }
+  body.batch h1 { font-size: clamp(30px, 4.4vw, 64px); }
+  body.batch .tagline { font-size: clamp(16px, 1.8vw, 26px); margin-top: -.4em; }
+  body.batch main { gap: clamp(8px, 1.8vh, 20px); }
+  body.batch .winner { min-height: 1.6em; }
+  body.batch .winner .name { display: none; }
+  body.batch .winner .sub { color: var(--gold-1); font-size: clamp(16px, 1.8vw, 24px); font-weight: 700; }
+
+  /* Prize editor */
+  .prize-table input { font: inherit; font-size: 14px; width: 100%; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid rgba(255, 212, 92, .35); background: rgba(0, 0, 0, .2); color: var(--ink); }
+  .prize-table input[type=number] { width: 72px; }
+  .prize-table td { padding: 5px 4px; }
+  .warn { color: #ffe08a; }
+
   @media (max-width: 760px) { .lantern.l2, .lantern.r2, .machine::before, .machine::after { display: none; } }
   @media (prefers-reduced-motion: reduce) { .rays, .bulbs i, .lantern { animation: none; } }
 </style>
@@ -207,10 +247,15 @@
   <div class="eyebrow">✦ Lucky Draw ✦</div>
   <h1>Year End Party</h1>
   <div class="tagline">Chúc Mừng Năm Mới · Xuân Đinh Mùi 2027</div>
-  <div class="machine">
+  <div class="prize-bar">
+    <select class="prize-select" id="prizeSelect" aria-label="Chọn giải đang quay"></select>
+    <span class="prize-info" id="prizeInfo"></span>
+  </div>
+  <div class="machine" id="machine">
     <div class="bulbs" id="bulbs"></div>
     <div class="reels" id="reels"></div>
   </div>
+  <div class="grid" id="grid" hidden></div>
   <div class="winner" id="winner" aria-live="polite">
     <div class="name" id="winnerName">&nbsp;</div>
     <div class="sub" id="winnerSub"></div>
@@ -233,6 +278,16 @@
     </div>
     <p class="hint">Cột A: mã nhân viên · Cột B: họ tên. Dòng tiêu đề (nếu có) tự bỏ qua.</p>
     <div class="status" id="importStatus"></div>
+  </section>
+
+  <section class="card">
+    <h3>Cơ cấu giải thưởng</h3>
+    <table class="prize-table"><thead><tr><th>Tên giải</th><th>Số suất</th><th>Người/lượt</th><th></th></tr></thead><tbody id="prizeRows"></tbody></table>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="addPrizeBtn">+ Thêm giải</button>
+      <button class="btn danger" id="resetPrizesBtn">Khôi phục mặc định</button>
+    </div>
+    <p class="hint" id="prizeTotal"></p>
   </section>
 
   <section class="card">
@@ -268,10 +323,21 @@
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && Array.isArray(s.people) && Array.isArray(s.history)) {
         const ok = x => x && typeof x.code === 'string' && x.code;
-        return { ...s, noRepeat: s.noRepeat !== false, people: s.people.filter(ok), history: s.history.filter(ok) };
+        const prizeOk = x => x && typeof x.id === 'string' && x.count >= 1 && x.perSpin >= 1;
+        const prizes = Array.isArray(s.prizes) && s.prizes.filter(prizeOk).length ? s.prizes.filter(prizeOk) : clonePrizes();
+        return { ...s, noRepeat: s.noRepeat !== false, people: s.people.filter(ok), history: s.history.filter(ok), prizes };
       }
     } catch (e) { /* corrupted storage falls back to empty */ }
-    return { people: [], noRepeat: true, history: [] };
+    return { people: [], noRepeat: true, history: [], prizes: clonePrizes() };
+  }
+  function clonePrizes() { return DEFAULT_PRIZES.map(p => ({ ...p })); }
+  // Keep the MC's choice unless it is gone or finished; then fall to the next prize to draw.
+  function currentPrize() {
+    const p = state.prizes.find(x => x.id === state.prizeId);
+    if (p && (spinning || prizeRemaining(p, state.history) > 0)) return p;
+    const n = nextPrize(state.prizes, state.history) || p || state.prizes[0];
+    state.prizeId = n && n.id;
+    return n;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -323,26 +389,74 @@
     });
   });
 
+  // ---------- Batch grid ----------
+  const gridEl = $('grid');
+  const cardHtml = (c, n, cls = '') => `<div class="card-w ${cls}"><div class="c">${esc(c)}</div><div class="n">${esc(n)}</div></div>`;
+  function idleGrid(k) {
+    gridEl.style.setProperty('--cols', Math.min(Math.max(k, 1), 5));
+    gridEl.innerHTML = Array.from({ length: k }, () => cardHtml('?', '?')).join('');
+  }
+  function rollGrid(winners) {
+    const k = winners.length, pool = state.people;
+    gridEl.style.setProperty('--cols', Math.min(k, 5));
+    gridEl.innerHTML = winners.map(() => cardHtml('', '', 'rolling')).join('');
+    const cards = [...gridEl.children];
+    const tick = setInterval(() => cards.forEach(c => {
+      if (!c.classList.contains('rolling')) return;
+      const r = pool[randomInt(pool.length)];
+      c.firstChild.textContent = r.code; c.lastChild.textContent = r.name;
+    }), 70);
+    const first = 1400, step = Math.max(90, Math.min(400, 2600 / k));
+    winners.forEach((w, i) => setTimeout(() => {
+      const c = cards[i];
+      c.classList.remove('rolling'); c.classList.add('locked');
+      c.firstChild.textContent = w.code; c.lastChild.textContent = w.name || w.code;
+      c.title = `${w.code} – ${w.name}`;
+      sfx.stop();
+    }, first + i * step));
+    const total = first + (k - 1) * step;
+    setTimeout(() => clearInterval(tick), total + 10);
+    return total;
+  }
+  function setMode(prize) {
+    const batch = !!prize && prize.perSpin > 1;
+    document.body.classList.toggle('batch', batch);
+    $('machine').hidden = batch;
+    gridEl.hidden = !batch;
+    if (batch) idleGrid(Math.min(prize.perSpin, prizeRemaining(prize, state.history)) || prize.perSpin);
+  }
+
   // ---------- Spin ----------
   function spin() {
     if (spinning) return;
-    const winner = pickWinner(state.people, state.history, state.noRepeat);
-    if (!winner) return render();
+    const prize = currentPrize();
+    if (!prize) return render();
+    const k = Math.min(prize.perSpin, prizeRemaining(prize, state.history));
+    const winners = k ? pickWinners(state.people, state.history, state.noRepeat, k) : [];
+    if (!winners.length) return render();
     spinning = true;
     document.body.classList.add('spinning');
-    $('spinBtn').disabled = true;
+    $('spinBtn').disabled = true; $('prizeSelect').disabled = true;
     $('winner').classList.remove('show');
     $('winnerSub').textContent = '';
     // Record immediately so a reload mid-animation cannot re-roll the result.
-    state.history.push({ code: winner.code, name: winner.name, at: Date.now() });
+    const at = Date.now();
+    winners.forEach(w => state.history.push({ code: w.code, name: w.name, at, prizeId: prize.id, prizeName: prize.name }));
     save();
     sfx.start();
-    const total = spinTo(winner.code);
+    const batch = prize.perSpin > 1;
+    if (document.body.classList.contains('batch') !== batch) setMode(prize);
+    const total = batch ? rollGrid(winners) : spinTo(winners[0].code);
     setTimeout(() => {
       spinning = false;
       document.body.classList.remove('spinning');
-      $('winnerName').textContent = winner.name || winner.code;
-      $('winnerSub').textContent = `Mã ${winner.code} · Lượt quay #${state.history.length}`;
+      $('prizeSelect').disabled = false;
+      if (batch) {
+        $('winnerSub').textContent = `${prize.name} · ${winners.length} người trúng thưởng`;
+      } else {
+        $('winnerName').textContent = winners[0].name || winners[0].code;
+        $('winnerSub').textContent = `${prize.name} · Mã ${winners[0].code}`;
+      }
       $('winner').classList.add('show');
       sfx.fanfare();
       confetti.burst();
@@ -356,14 +470,33 @@
     const total = state.people.length;
     $('noRepeat').checked = state.noRepeat;
     $('peopleCount').textContent = total ? `${total} người · còn ${left} người có thể trúng` : 'Chưa có dữ liệu';
-    if (!spinning) $('spinBtn').disabled = !left;
+    const prize = currentPrize();
+    const rem = prize ? prizeRemaining(prize, state.history) : 0;
+    if (!spinning) $('spinBtn').disabled = !left || !rem;
     if (!reelsEl.children.length) buildReels((state.people[0] && state.people[0].code.length) || 8);
 
-    const rows = state.history.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.code)}</td><td>${esc(h.name)}</td>
+    $('prizeSelect').innerHTML = state.prizes.map(p =>
+      `<option value="${esc(p.id)}"${prize && p.id === prize.id ? ' selected' : ''}>${esc(p.name)} (${prizeRemaining(p, state.history)}/${p.count})</option>`).join('');
+    $('prizeInfo').innerHTML = !prize ? 'Chưa có giải nào' : rem
+      ? `còn <b>${rem}/${prize.count}</b> suất · ${prize.perSpin} người/lượt`
+      : `<b>${esc(prize.name)}</b> đã quay hết suất`;
+
+    const totalSlots = state.prizes.reduce((a, p) => a + p.count, 0);
+    $('prizeTotal').innerHTML = `Tổng ${totalSlots} suất · ${total} người tham gia`
+      + (state.noRepeat && totalSlots > total ? ' · <span class="warn">⚠ Số suất nhiều hơn số người, sẽ không quay đủ.</span>' : '');
+    if (!document.querySelector('#prizeRows input:focus')) {
+      $('prizeRows').innerHTML = state.prizes.map((p, i) => `<tr data-i="${i}">
+        <td><input data-f="name" value="${esc(p.name)}" aria-label="Tên giải"></td>
+        <td><input data-f="count" type="number" min="1" value="${p.count}" aria-label="Số suất"></td>
+        <td><input data-f="perSpin" type="number" min="1" max="50" value="${p.perSpin}" aria-label="Số người mỗi lượt"></td>
+        <td class="x"><button data-delprize="${i}" title="Xóa giải" aria-label="Xóa ${esc(p.name)}">✕</button></td></tr>`).join('');
+    }
+
+    const rows = state.history.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.prizeName || '—')}</td><td>${esc(h.code)}</td><td>${esc(h.name)}</td>
       <td>${new Date(h.at).toLocaleTimeString('vi-VN')}</td>
       <td class="x"><button data-del="${i}" title="Xóa lượt này" aria-label="Xóa lượt ${i + 1}">✕</button></td></tr>`).reverse().join('');
     $('historyBox').innerHTML = state.history.length
-      ? `<table><thead><tr><th>#</th><th>Mã</th><th>Họ tên</th><th>Giờ</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+      ? `<table><thead><tr><th>#</th><th>Giải</th><th>Mã</th><th>Họ tên</th><th>Giờ</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
       : '<div class="empty">Chưa có lượt quay nào.</div>';
   }
 
@@ -399,6 +532,33 @@
     }
   };
 
+  $('prizeSelect').onchange = e => {
+    state.prizeId = e.target.value; save(); e.target.blur();
+    clearStage(); setMode(currentPrize()); render();
+  };
+  $('prizeRows').onchange = e => {
+    const f = e.target.dataset.f, i = e.target.closest('tr').dataset.i, p = state.prizes[i];
+    if (!f || !p) return;
+    if (f === 'name') p.name = e.target.value.trim() || p.name;
+    else p[f] = Math.max(1, Math.min(f === 'perSpin' ? 50 : 100000, Math.floor(+e.target.value) || 1));
+    e.target.blur(); save(); setMode(currentPrize()); render();
+  };
+  $('prizeRows').onclick = e => {
+    const i = e.target.dataset && e.target.dataset.delprize;
+    if (i === undefined) return;
+    const p = state.prizes[i], won = state.history.filter(h => h.prizeId === p.id).length;
+    if (!confirm(`Xóa ${p.name}?` + (won ? ` (${won} người đã trúng giải này vẫn giữ trong lịch sử)` : ''))) return;
+    state.prizes.splice(i, 1); save(); setMode(currentPrize()); render();
+  };
+  $('addPrizeBtn').onclick = () => {
+    state.prizes.push({ id: 'p' + Date.now().toString(36), name: `Giải ${state.prizes.length + 1}`, count: 1, perSpin: 1 });
+    save(); render();
+  };
+  $('resetPrizesBtn').onclick = () => {
+    if (!confirm('Khôi phục cơ cấu giải mặc định (Nhất → Chín)?')) return;
+    state.prizes = clonePrizes(); state.prizeId = null; save(); clearStage(); setMode(currentPrize()); render();
+  };
+
   $('noRepeat').onchange = e => { state.noRepeat = e.target.checked; save(); render(); };
 
   $('historyBox').onclick = e => {
@@ -410,8 +570,8 @@
 
   $('exportBtn').onclick = () => {
     if (!state.history.length) return alert('Chưa có lượt quay nào để xuất.');
-    const aoa = [['STT', 'Mã NV', 'Họ tên', 'Thời gian'],
-      ...state.history.map((h, i) => [i + 1, h.code, h.name, new Date(h.at).toLocaleString('vi-VN')])];
+    const aoa = [['STT', 'Giải', 'Mã NV', 'Họ tên', 'Thời gian'],
+      ...state.history.map((h, i) => [i + 1, h.prizeName || '', h.code, h.name, new Date(h.at).toLocaleString('vi-VN')])];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Kết quả');
     XLSX.writeFile(wb, `ket-qua-lucky-draw-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -423,6 +583,7 @@
     $('winner').classList.remove('show');
     $('winnerName').innerHTML = '&nbsp;';
     $('winnerSub').textContent = '';
+    if (!gridEl.hidden) { const p = currentPrize(); idleGrid(p ? Math.min(p.perSpin, prizeRemaining(p, state.history)) || p.perSpin : 5); }
   }
   $('resetHistoryBtn').onclick = () => {
     if (state.history.length && confirm('Xóa toàn bộ lịch sử trúng thưởng? Không thể hoàn tác.')) { state.history = []; save(); clearStage(); render(); }
@@ -445,7 +606,7 @@
   });
   addEventListener('keydown', e => {
     if (document.body.classList.contains('settings-open')) { if (e.key === 'Escape') openSettings(false); return; }
-    if (e.target.closest && e.target.closest('input, textarea')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); spin(); }
     else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
   });
@@ -547,6 +708,7 @@
     new ResizeObserver(place).observe(b);
   })();
 
+  setMode(currentPrize());
   render();
 })();
 </script>
