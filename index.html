@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky Draw — Year End Party</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --gold-1: #fff3c4; --gold-2: #f7d774; --gold-3: #d4a017; --gold-4: #8a6a10;
-    --bg-1: #12002b; --bg-2: #2a0845; --ink: #fff8e7; --muted: #cdbfe6;
+    --gold-1: #fff4c7; --gold-2: #ffd45c; --gold-3: #e0a526; --gold-4: #9a6a0c;
+    --red-1: #e3262f; --red-2: #b3121c; --red-3: #7d0912; --red-4: #420308;
+    --ink: #fff8e7; --muted: #f6cfae;
     --reel-h: clamp(70px, 12vw, 150px); --reel-w: clamp(48px, 8.2vw, 104px);
   }
   * { box-sizing: border-box; }
@@ -17,108 +18,185 @@
   body {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
     color: var(--ink); overflow: hidden;
-    background: radial-gradient(ellipse at 50% 30%, #4b1478 0%, var(--bg-2) 35%, var(--bg-1) 75%, #05000f 100%);
+    background: radial-gradient(ellipse at 50% 38%, var(--red-1) 0%, var(--red-2) 32%, var(--red-3) 70%, var(--red-4) 100%);
   }
+  /* Faint gold auspicious-cloud pattern */
+  .pattern { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='70' viewBox='0 0 120 70'%3E%3Cpath d='M10 45c0-9 8-15 16-12 2-9 14-12 20-5 6-4 15 0 15 8 7 0 11 7 8 12H14c-3 0-4-2-4-3zm55-25c0-6 5-10 11-8 2-6 10-8 14-3 4-3 10 0 10 5 5 0 8 5 5 8H68c-2 0-3-1-3-2z' fill='none' stroke='%23ffd45c' stroke-width='2'/%3E%3C/svg%3E"); }
   canvas.fx { position: fixed; inset: 0; pointer-events: none; }
-  #stars { z-index: 0; } #confetti { z-index: 5; }
+  #petals { z-index: 1; } #confetti { z-index: 5; }
 
-  .rays { position: fixed; inset: -50%; z-index: 0; opacity: .12; pointer-events: none;
+  .rays { position: fixed; inset: -50%; z-index: 0; opacity: .13; pointer-events: none;
     background: repeating-conic-gradient(from 0deg, var(--gold-2) 0 4deg, transparent 4deg 18deg);
     animation: spin 90s linear infinite; mask-image: radial-gradient(circle, #000 0%, transparent 55%); }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* Hanging lanterns */
+  .lantern { position: fixed; top: 0; overflow: visible; z-index: 3; pointer-events: none; transform-origin: 50% 0;
+    animation: swing 4s ease-in-out infinite alternate; filter: drop-shadow(0 10px 24px rgba(255, 120, 0, .45)); }
+  .lantern.l1 { left: 4vw; width: clamp(60px, 7vw, 110px); }
+  .lantern.l2 { left: 12vw; width: clamp(44px, 5vw, 80px); animation-delay: -1.5s; }
+  .lantern.r1 { top: 64px; right: 4vw; width: clamp(60px, 7vw, 110px); animation-delay: -2.5s; }
+  .lantern.r2 { top: 64px; right: 12vw; width: clamp(44px, 5vw, 80px); animation-delay: -.7s; }
+  @keyframes swing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+  /* Apricot blossom (hoa mai) branches */
+  .branch { position: fixed; bottom: -10px; z-index: 1; width: clamp(200px, 26vw, 420px); pointer-events: none; opacity: .95; }
+  .branch.left { left: -20px; }
+  .branch.right { right: -20px; transform: scaleX(-1); }
+
   main { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: clamp(14px, 3vh, 34px); padding: 24px; text-align: center; }
 
-  .eyebrow { letter-spacing: .5em; text-transform: uppercase; font-weight: 600; color: var(--gold-2);
-    font-size: clamp(12px, 1.4vw, 18px); opacity: .9; }
+  .eyebrow { letter-spacing: .4em; text-transform: uppercase; font-weight: 600; color: var(--gold-2);
+    font-size: clamp(12px, 1.4vw, 18px); }
+  .eyebrow em { font-style: normal; color: var(--gold-1); }
   h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-style: italic;
     font-size: clamp(44px, 8vw, 120px); line-height: 1;
     background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 40%, var(--gold-3) 70%, var(--gold-4) 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 4px 18px rgba(247, 215, 116, .35)); }
+    filter: drop-shadow(0 4px 0 rgba(66, 3, 8, .6)) drop-shadow(0 0 22px rgba(255, 212, 92, .35)); }
+  .tagline { margin-top: -.6em; font-family: 'Dancing Script', cursive; font-weight: 700;
+    font-size: clamp(22px, 2.8vw, 40px); color: var(--gold-1); text-shadow: 0 2px 0 rgba(66, 3, 8, .6); }
 
   .machine { position: relative; padding: clamp(14px, 2vw, 26px); border-radius: 28px;
-    background: linear-gradient(145deg, #3a0f5c, #1a0533);
-    box-shadow: 0 0 0 3px var(--gold-3), 0 0 0 7px #2a0845, 0 0 0 9px var(--gold-4),
-      0 30px 80px rgba(0, 0, 0, .6), 0 0 120px rgba(247, 215, 116, .25); }
+    background: linear-gradient(145deg, #9c0f19, #5c040b);
+    box-shadow: 0 0 0 3px var(--gold-3), 0 0 0 7px var(--red-3), 0 0 0 9px var(--gold-4),
+      0 30px 80px rgba(40, 0, 0, .6), 0 0 120px rgba(255, 212, 92, .3); }
+  .machine::before, .machine::after { content: '❀'; position: absolute; top: 50%; transform: translateY(-50%);
+    font-size: clamp(20px, 2.4vw, 34px); color: var(--gold-2); text-shadow: 0 0 10px rgba(255, 212, 92, .7); }
+  .machine::before { left: -42px; } .machine::after { right: -42px; }
   .bulbs { position: absolute; inset: -16px; pointer-events: none; }
   .bulbs i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--gold-2);
-    box-shadow: 0 0 10px 3px rgba(247, 215, 116, .8); animation: blink 1s infinite; }
+    box-shadow: 0 0 10px 3px rgba(255, 212, 92, .85); animation: blink 1s infinite; }
   .bulbs i:nth-child(even) { animation-delay: .5s; }
   body.spinning .bulbs i { animation-duration: .25s; }
   @keyframes blink { 50% { opacity: .2; box-shadow: none; } }
 
   .reels { display: flex; gap: clamp(6px, .8vw, 12px); }
   .reel { width: var(--reel-w); height: var(--reel-h); overflow: hidden; border-radius: 14px; position: relative;
-    background: linear-gradient(180deg, #fffdf5 0%, #f3e6c4 100%);
-    box-shadow: inset 0 6px 14px rgba(0, 0, 0, .45), inset 0 -6px 14px rgba(0, 0, 0, .35); }
+    background: linear-gradient(180deg, #fffaf0 0%, #f7e3b5 100%);
+    box-shadow: inset 0 6px 14px rgba(80, 0, 0, .45), inset 0 -6px 14px rgba(80, 0, 0, .35), 0 0 0 2px var(--gold-3); }
   .reel::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 25%, transparent 75%, rgba(0,0,0,.35) 100%); }
+    background: linear-gradient(180deg, rgba(90,0,0,.35) 0%, transparent 25%, transparent 75%, rgba(90,0,0,.35) 100%); }
   .strip { will-change: transform; }
   .strip span { display: block; height: var(--reel-h); line-height: var(--reel-h);
-    font-weight: 800; font-size: calc(var(--reel-h) * .62); color: #2a0845; font-variant-numeric: tabular-nums; }
+    font-weight: 800; font-size: calc(var(--reel-h) * .62); color: var(--red-2); font-variant-numeric: tabular-nums; }
   .reel.landed { animation: pop .35s ease-out; }
   @keyframes pop { 40% { transform: scale(1.12); } }
 
   .winner { min-height: calc(clamp(30px, 5vw, 72px) * 1.6); display: flex; flex-direction: column; align-items: center; }
   .winner .name { font-size: clamp(30px, 5vw, 72px); font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
-    color: var(--gold-1); text-shadow: 0 0 24px rgba(247, 215, 116, .8), 0 0 60px rgba(212, 160, 23, .6);
+    color: var(--gold-1); text-shadow: 0 3px 0 rgba(66, 3, 8, .7), 0 0 24px rgba(255, 212, 92, .85), 0 0 60px rgba(224, 165, 38, .6);
     opacity: 0; transform: translateY(20px) scale(.9); transition: all .6s cubic-bezier(.2, 1.4, .4, 1); }
   .winner.show .name { opacity: 1; transform: none; }
   .winner .sub { color: var(--muted); font-size: clamp(13px, 1.4vw, 18px); margin-top: 6px; min-height: 1.4em; }
 
   .spin-btn { font: inherit; font-weight: 800; font-size: clamp(20px, 2.4vw, 32px); letter-spacing: .25em;
-    padding: .7em 2.4em; border: 0; border-radius: 999px; cursor: pointer; color: #3b1d00;
+    padding: .7em 2.4em; border: 0; border-radius: 999px; cursor: pointer; color: var(--red-3);
     background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 45%, var(--gold-3));
-    box-shadow: 0 8px 0 var(--gold-4), 0 14px 40px rgba(247, 215, 116, .45);
+    box-shadow: 0 8px 0 var(--gold-4), 0 14px 40px rgba(255, 212, 92, .45);
     transition: transform .1s, box-shadow .1s, filter .2s; }
   .spin-btn:hover:not(:disabled) { filter: brightness(1.08); }
-  .spin-btn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 var(--gold-4), 0 8px 20px rgba(247, 215, 116, .4); }
-  .spin-btn:disabled { cursor: not-allowed; filter: grayscale(.6) brightness(.7); }
+  .spin-btn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 2px 0 var(--gold-4), 0 8px 20px rgba(255, 212, 92, .4); }
+  .spin-btn:disabled { cursor: not-allowed; filter: grayscale(.5) brightness(.75); }
   .spin-btn:focus-visible, .icon-btn:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-  
-  .topbar { position: fixed; top: 16px; right: 16px; z-index: 6; display: flex; gap: 10px; }
+
+  .topbar { position: fixed; top: 0; right: 0; z-index: 6; display: flex; gap: 10px; padding: 16px; transition: opacity .3s; }
+  /* In fullscreen the buttons hide; hovering the top-right corner (or keyboard focus) brings them back. */
+  body.is-fs .topbar { opacity: 0; padding: 16px 16px 40px 80px; }
+  body.is-fs .topbar:hover, body.is-fs .topbar:has(:focus-visible) { opacity: 1; }
   .icon-btn { font: inherit; font-size: 15px; padding: 10px 16px; border-radius: 999px; cursor: pointer; color: var(--ink);
-    border: 1px solid rgba(247, 215, 116, .4); background: rgba(20, 0, 40, .55); backdrop-filter: blur(8px); }
+    border: 1px solid rgba(255, 212, 92, .5); background: rgba(66, 3, 8, .55); backdrop-filter: blur(8px); }
   .icon-btn:hover { border-color: var(--gold-2); }
 
   /* Settings drawer */
   .scrim { position: fixed; inset: 0; z-index: 9; background: rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .25s; }
   .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: min(520px, 100%);
-    background: #1b0533; border-left: 1px solid rgba(247, 215, 116, .3); padding: 24px; overflow-y: auto;
+    background: linear-gradient(180deg, #5c040b, #3a0207); border-left: 2px solid var(--gold-3); padding: 24px; overflow-y: auto;
     transform: translateX(100%); transition: transform .3s ease; display: flex; flex-direction: column; gap: 20px; }
   body.settings-open .drawer { transform: none; }
   body.settings-open .scrim { opacity: 1; pointer-events: auto; }
   .drawer h2 { margin: 0; font-size: 22px; color: var(--gold-2); display: flex; justify-content: space-between; align-items: center; }
-  .card { border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; padding: 16px; background: rgba(255, 255, 255, .03); }
+  .card { border: 1px solid rgba(255, 212, 92, .2); border-radius: 14px; padding: 16px; background: rgba(255, 255, 255, .04); }
   .card h3 { margin: 0 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   .btn { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 10px; cursor: pointer;
-    border: 1px solid rgba(247, 215, 116, .5); background: rgba(247, 215, 116, .1); color: var(--gold-1); }
-  .btn:hover { background: rgba(247, 215, 116, .2); }
-  .btn.danger { border-color: #ff7a8a; color: #ffc2ca; background: rgba(255, 80, 100, .08); }
+    border: 1px solid rgba(255, 212, 92, .6); background: rgba(255, 212, 92, .12); color: var(--gold-1); }
+  .btn:hover { background: rgba(255, 212, 92, .22); }
+  .btn.danger { border-color: #ffb3a1; color: #ffd9cf; background: rgba(255, 255, 255, .06); }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
   .status { font-size: 14px; margin-top: 10px; white-space: pre-line; }
-  .status.ok { color: #9ff5c1; } .status.err { color: #ffb3bd; }
+  .status.ok { color: #b9f7cf; } .status.err { color: #ffd0c4; }
   .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
-  .switch input { appearance: none; width: 50px; height: 28px; border-radius: 999px; background: #4a3a63; position: relative; cursor: pointer; transition: background .2s; flex: none; }
+  .switch input { appearance: none; width: 50px; height: 28px; border-radius: 999px; background: #8a3a40; position: relative; cursor: pointer; transition: background .2s; flex: none; }
   .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
   .switch input:checked { background: var(--gold-3); }
   .switch input:checked::after { transform: translateX(22px); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
   th { color: var(--muted); font-weight: 600; }
   td.x { text-align: right; }
-  td.x button { background: none; border: 0; color: #ff9aa8; cursor: pointer; font-size: 16px; }
+  td.x button { background: none; border: 0; color: #ffc2b3; cursor: pointer; font-size: 16px; }
   .empty { color: var(--muted); font-size: 14px; }
 
-  @media (prefers-reduced-motion: reduce) { .rays, .bulbs i { animation: none; } }
+  @media (max-width: 760px) { .lantern.l2, .lantern.r2, .machine::before, .machine::after { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .rays, .bulbs i, .lantern { animation: none; } }
 </style>
 </head>
 <body>
-<canvas id="stars" class="fx"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="lanternBody" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#ff5a3c"/><stop offset=".55" stop-color="#d4141f"/><stop offset="1" stop-color="#7d0912"/>
+    </radialGradient>
+    <symbol id="lantern" viewBox="0 0 100 240" overflow="visible">
+      <line x1="50" y1="-400" x2="50" y2="44" stroke="#e0a526" stroke-width="2"/>
+      <rect x="32" y="40" width="36" height="12" rx="3" fill="#ffd45c" stroke="#9a6a0c"/>
+      <ellipse cx="50" cy="104" rx="46" ry="54" fill="url(#lanternBody)"/>
+      <g fill="none" stroke="#ffd45c" stroke-width="1.6" opacity=".85">
+        <ellipse cx="50" cy="104" rx="31" ry="54"/><ellipse cx="50" cy="104" rx="14" ry="54"/><line x1="50" y1="50" x2="50" y2="158"/>
+      </g>
+      <rect x="32" y="154" width="36" height="12" rx="3" fill="#ffd45c" stroke="#9a6a0c"/>
+      <circle cx="50" cy="174" r="5" fill="#ffd45c"/>
+      <g stroke="#e3262f" stroke-width="2.4" stroke-linecap="round">
+        <line x1="44" y1="178" x2="42" y2="232"/><line x1="48" y1="178" x2="47" y2="236"/><line x1="52" y1="178" x2="53" y2="236"/><line x1="56" y1="178" x2="58" y2="232"/>
+      </g>
+    </symbol>
+    <symbol id="mai" viewBox="-12 -12 24 24">
+      <g fill="#ffd23f" stroke="#e0a526" stroke-width=".6">
+        <ellipse cx="0" cy="-6" rx="4.6" ry="6"/><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(144)"/><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(288)"/>
+      </g>
+      <circle r="2.6" fill="#e0761a"/>
+      <g fill="#b3121c"><circle cx="0" cy="-4" r=".8"/><circle cx="3.8" cy="-1.2" r=".8"/><circle cx="2.4" cy="3.2" r=".8"/><circle cx="-2.4" cy="3.2" r=".8"/><circle cx="-3.8" cy="-1.2" r=".8"/></g>
+    </symbol>
+    <symbol id="branch" viewBox="0 0 400 300">
+      <g fill="none" stroke="#4a210d" stroke-linecap="round">
+        <path d="M0 300 C80 240 140 205 260 150 S370 95 400 60" stroke-width="11"/>
+        <path d="M150 208 C170 165 200 130 228 78" stroke-width="6"/>
+        <path d="M262 150 C300 158 330 176 364 186" stroke-width="5"/>
+        <path d="M60 262 C70 230 90 205 100 175" stroke-width="5"/>
+      </g>
+      <use href="#mai" x="214" y="84" width="34" height="34"/><use href="#mai" x="186" y="122" width="28" height="28"/>
+      <use href="#mai" x="236" y="128" width="30" height="30"/><use href="#mai" x="300" y="98" width="34" height="34"/>
+      <use href="#mai" x="350" y="64" width="26" height="26"/><use href="#mai" x="340" y="166" width="30" height="30"/>
+      <use href="#mai" x="84" y="160" width="30" height="30"/><use href="#mai" x="120" y="210" width="26" height="26"/>
+      <use href="#mai" x="30" y="250" width="28" height="28"/>
+      <g fill="#ffb84d"><circle cx="160" cy="180" r="4"/><circle cx="282" cy="160" r="4"/><circle cx="385" cy="58" r="3.5"/><circle cx="100" cy="230" r="3.5"/><circle cx="318" cy="170" r="3"/></g>
+    </symbol>
+  </defs>
+</svg>
+<div class="pattern"></div>
+<canvas id="petals" class="fx"></canvas>
 <div class="rays"></div>
+<svg class="lantern l1" viewBox="0 0 100 240" aria-hidden="true"><use href="#lantern"/></svg>
+<svg class="lantern l2" viewBox="0 0 100 240" aria-hidden="true"><use href="#lantern"/></svg>
+<svg class="lantern r1" viewBox="0 0 100 240" aria-hidden="true"><use href="#lantern"/></svg>
+<svg class="lantern r2" viewBox="0 0 100 240" aria-hidden="true"><use href="#lantern"/></svg>
+<svg class="branch left" viewBox="0 0 400 300" aria-hidden="true"><use href="#branch"/></svg>
+<svg class="branch right" viewBox="0 0 400 300" aria-hidden="true"><use href="#branch"/></svg>
 
 <div class="topbar">
   <button class="icon-btn" id="fullscreenBtn" title="Toàn màn hình (F)">⛶ Toàn màn hình</button>
@@ -128,6 +206,7 @@
 <main>
   <div class="eyebrow">✦ Lucky Draw ✦</div>
   <h1>Year End Party</h1>
+  <div class="tagline">Chúc Mừng Năm Mới · Xuân Đinh Mùi 2027</div>
   <div class="machine">
     <div class="bulbs" id="bulbs"></div>
     <div class="reels" id="reels"></div>
@@ -359,6 +438,11 @@
   $('spinBtn').onclick = spin;
   const toggleFullscreen = () => spinning ? null : document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
   $('fullscreenBtn').onclick = toggleFullscreen;
+  document.addEventListener('fullscreenchange', () => {
+    const fs = !!document.fullscreenElement;
+    document.body.classList.toggle('is-fs', fs);
+    $('fullscreenBtn').textContent = fs ? '⛶ Thoát toàn màn hình' : '⛶ Toàn màn hình';
+  });
   addEventListener('keydown', e => {
     if (document.body.classList.contains('settings-open')) { if (e.key === 'Escape') openSettings(false); return; }
     if (e.target.closest && e.target.closest('input, textarea')) return;
@@ -386,24 +470,31 @@
     };
   })();
 
-  // ---------- Background stars ----------
+  // ---------- Falling apricot (mai) and peach (dao) petals ----------
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (() => {
-    const cv = $('stars'), cx = cv.getContext('2d');
-    let stars = [];
+    const cv = $('petals'), cx = cv.getContext('2d');
+    const tints = ['#ffd23f', '#ffe27a', '#ffb7c5', '#ff9fb4', '#fff1b8'];
+    let petals = [];
+    const make = (d, anywhere) => ({ x: Math.random() * cv.width, y: anywhere ? Math.random() * cv.height : -20 * d,
+      r: (5 + Math.random() * 6) * d, vy: (.5 + Math.random() * 1) * d, sway: Math.random() * Math.PI * 2,
+      rot: Math.random() * 6, vr: (Math.random() - .5) * .04, c: tints[Math.floor(Math.random() * tints.length)] });
     function size() {
-      cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
-      stars = Array.from({ length: 140 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height,
-        r: (Math.random() * 1.6 + .4) * devicePixelRatio, p: Math.random() * Math.PI * 2, s: Math.random() * .03 + .01 }));
+      const d = devicePixelRatio;
+      cv.width = innerWidth * d; cv.height = innerHeight * d;
+      petals = Array.from({ length: 46 }, () => make(d, true));
     }
     size(); addEventListener('resize', size);
     (function frame() {
+      const d = devicePixelRatio;
       cx.clearRect(0, 0, cv.width, cv.height);
-      for (const s of stars) {
-        s.p += s.s;
-        cx.globalAlpha = .35 + .65 * Math.abs(Math.sin(s.p));
-        cx.fillStyle = '#fff3c4';
-        cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, Math.PI * 2); cx.fill();
+      for (const p of petals) {
+        p.sway += .02; p.y += p.vy; p.x += Math.sin(p.sway) * .8 * d; p.rot += p.vr;
+        if (p.y > cv.height + 20 * d) Object.assign(p, make(d, false));
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+        cx.globalAlpha = .85; cx.fillStyle = p.c;
+        cx.beginPath(); cx.ellipse(0, 0, p.r * .6, p.r, 0, 0, Math.PI * 2); cx.fill();
+        cx.restore();
       }
       if (!reduceMotion) requestAnimationFrame(frame);
     })();
@@ -412,7 +503,7 @@
   // ---------- Confetti ----------
   const confetti = (() => {
     const cv = $('confetti'), cx = cv.getContext('2d');
-    const colors = ['#f7d774', '#fff3c4', '#d4a017', '#ff5e8a', '#7ce0ff', '#b388ff', '#ffffff'];
+    const colors = ['#ffd45c', '#fff4c7', '#e0a526', '#ff3b3b', '#ffb7c5', '#ffffff', '#e3262f'];
     let parts = [], running = false;
     function frame() {
       cx.clearRect(0, 0, cv.width, cv.height);
